@@ -1,11 +1,11 @@
 {
   "name": "typescript",
-  "version": "6.0.2",
-  "source": "https://registry.npmjs.org/typescript/-/typescript-6.0.2.tgz",
-  "tarball_integrity": "sha512-bGdAIrZ0wiGDo5l8c++HWtbaNCWTS4UTv7RaTH/ThVIgjkveJt83m74bBHMJkuCbslY8ixgLBVZJIOiQlQTjfQ==",
+  "version": "6.0.3",
+  "source": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+  "tarball_integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
   "files": {
-    "lib/typescript.js": "630f808ac32d968a49a392c42cc06fd72abd939aaa7edfe3302810c067934653",
-    "package.json": "bb6ee7e709ae60426e30b8d393df4d939ee61407794b4f053ce6338d6eaa8c63",
+    "lib/typescript.js": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
+    "package.json": "9332e97c30d3e53ed54910b89207ed657fb444066484df6e5b6965bf130865e9",
     "lib/lib.d.ts": "0e6477e5049e579cc5de741a70ac91235252edc0468b2e569f22de9db3357786",
     "lib/lib.decorators.d.ts": "1ce14b81c5cc821994aa8ec1d42b220dd41b27fcc06373bce3958af7421b77d4",
     "lib/lib.decorators.legacy.d.ts": "b3a048b3e9302ef9a34ef4ebb9aecfb28b66abb3bce577206a79fee559c230da",

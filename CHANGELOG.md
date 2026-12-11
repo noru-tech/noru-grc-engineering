@@ -6,6 +6,8 @@ one version number; the release workflow fails if they disagree.
 
 ## Unreleased
 
+- `privacy-datamap` bundles TypeScript 6.0.3 (was 6.0.2) for static analysis. The upstream tarball
+  integrity and every shipped file's SHA-256 are re-recorded in `INTEGRITY.json`.
 - This repository's own `compliance.yml` runs `change-control` on agent-change-control 0.8.0, and
   the workflow example in `docs/ci-mode.md` shows `v0.8.0`. acc 0.8.0 leaves its input and output
   formats unchanged.

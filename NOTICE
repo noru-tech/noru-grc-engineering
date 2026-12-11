@@ -38,7 +38,7 @@ This repository's own code is MIT-licensed. The taxonomy data directory remains 
 TypeScript compiler
 -------------------
 Files:   plugins/privacy-datamap/scripts/vendor/typescript/
-Source:  https://registry.npmjs.org/typescript/-/typescript-6.0.2.tgz
+Source:  https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz
 Author:  Microsoft Corporation and contributors
 License: Apache License 2.0; see the bundled LICENSE.txt and ThirdPartyNoticeText.txt.
 

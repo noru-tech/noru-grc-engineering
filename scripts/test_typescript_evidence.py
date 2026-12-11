@@ -220,7 +220,7 @@ class CompilerEvidenceTests(unittest.TestCase):
 
     def test_missing_integrity_entry_fails_before_compiler_loading(self):
         self.write('adapter.mjs', ADAPTER.read_text().replace("'./collect.mjs'", json.dumps((ADAPTER.parent / 'collect.mjs').as_uri())))
-        self.write('vendor/typescript/INTEGRITY.json',json.dumps({'version':'6.0.2','files':{}}))
+        self.write('vendor/typescript/INTEGRITY.json',json.dumps({'version':'6.0.3','files':{}}))
         result=subprocess.run(['node',str(self.repo/'adapter.mjs'),'--repo='+str(self.repo)],text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0)
         self.assertIn('integrity entry missing',result.stderr)
@@ -230,7 +230,7 @@ class CompilerEvidenceTests(unittest.TestCase):
         code="require('fs').writeFileSync("+json.dumps(str(self.repo/'EXECUTED'))+",'yes');"
         self.write('vendor/typescript/lib/typescript.js',code)
         names=['lib/typescript.js','lib/lib.esnext.d.ts','LICENSE.txt','package.json']
-        self.write('vendor/typescript/INTEGRITY.json',json.dumps({'version':'6.0.2','files':{name:'0'*64 for name in names}}))
+        self.write('vendor/typescript/INTEGRITY.json',json.dumps({'version':'6.0.3','files':{name:'0'*64 for name in names}}))
         result=subprocess.run(['node',str(self.repo/'adapter.mjs'),'--repo='+str(self.repo)],text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0)
         self.assertIn('integrity mismatch',result.stderr)
