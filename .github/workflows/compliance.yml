@@ -92,8 +92,8 @@ jobs:
         env:
           # The archive's digest is written here, not read from the file published beside it, and
           # the build attestation must name acc's own release workflow at this tag.
-          ACC_VERSION: "0.7.0"
-          ACC_SHA256: a6637de897235bec9419e7676b6454d03d1703e14f0c3625657a5632009a2ee6
+          ACC_VERSION: "0.8.0"
+          ACC_SHA256: 6775565a1ce608793139de10a8ef57279f6b05225a32218b84b80591fd30559d
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
