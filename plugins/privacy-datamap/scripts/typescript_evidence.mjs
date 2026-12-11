@@ -10,7 +10,7 @@ import { isMigrationPath, migrationPaths } from './collect.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VENDOR = path.join(HERE, 'vendor/typescript');
-const ADAPTER = { name: 'typescript-compiler', version: 1, compiler_version: '6.0.2' };
+const ADAPTER = { name: 'typescript-compiler', version: 1, compiler_version: '6.0.3' };
 const require = createRequire(import.meta.url);
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 let compiler, verifiedVendorFiles;
