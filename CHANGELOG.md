@@ -6,6 +6,16 @@ one version number; the release workflow fails if they disagree.
 
 ## Unreleased
 
+- Add `scripts/sdlc_collect_and_push.mjs`, `.github/actions/noru-sdlc-push`, and
+  `.github/workflows/reusable-sdlc.yml` to normalize SARIF 2.1.0, OSV-Scanner, CycloneDX/SPDX SBOM,
+  change-control, threat model, repository posture, privacy data map, and AI inventory inputs and
+  push them to Noru (`POST /v1/sdlc/evidence/batch`, `POST /v1/privacy/datamaps`,
+  `POST /v1/ai-register/inventory`) using RFC 8693 OIDC token exchange (`POST /v1/oidc/token`) with
+  fork-safe dry-run/skip behavior and loopback test coverage (`scripts/test_sdlc_push.py`).
+- Send `externalKey` alongside the content marker in `evidence-push` upload forms for idempotent
+  re-uploads.
+- Document CI/CD SDLC evidence ingestion in `docs/sdlc-evidence.md`.
+
 ## 0.17.1 — 2026-12-11
 
 - `privacy-datamap` bundles TypeScript 6.0.3 (was 6.0.2) for static analysis. The upstream tarball

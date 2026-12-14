@@ -1,0 +1,132 @@
+name: reusable-sdlc
+
+on:
+  workflow_call:
+    inputs:
+      toolkit-ref:
+        description: "Ref or commit SHA of noru-tech/noru-grc-engineering to run."
+        type: string
+        required: false
+        default: "main"
+      trust-id:
+        description: "Noru CI trust record id for OIDC token exchange. Empty runs in fork-safe skip mode."
+        type: string
+        required: false
+        default: ""
+      api-url:
+        description: "Noru API origin (defaults to https://api.noru.tech)."
+        type: string
+        required: false
+        default: ""
+      environment:
+        description: "Optional GitHub Actions environment name for the publish job."
+        type: string
+        required: false
+        default: ""
+      publish:
+        description: "Set to true on default-branch pushes or schedules to publish evidence to Noru."
+        type: boolean
+        required: false
+        default: false
+      datamap-path:
+        description: "Path to a Fideslang privacy data map YAML/JSON file, if present."
+        type: string
+        required: false
+        default: ".fides/datamap.yml"
+      ai-inventory-path:
+        description: "Path to an AI inventory YAML/JSON manifest, if present."
+        type: string
+        required: false
+        default: ".noru/ai-inventory.yml"
+      threat-model-path:
+        description: "Path to an Open Threat Model (OTM) JSON/YAML file, if present."
+        type: string
+        required: false
+        default: "security/app.otm.json"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: offline SDLC & GRC verification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: noru-tech/noru-grc-engineering
+          ref: ${{ inputs.toolkit-ref }}
+          path: .noru-toolkit
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "20"
+
+      - name: dry-run SDLC posture collection
+        env:
+          INPUT_DATAMAP: ${{ inputs.datamap-path }}
+          INPUT_AI_INVENTORY: ${{ inputs.ai-inventory-path }}
+          INPUT_THREAT_MODEL: ${{ inputs.threat-model-path }}
+        run: |
+          set -euo pipefail
+          args=(
+            "--repo=."
+            "--repository=${GITHUB_REPOSITORY}"
+            "--branch=${GITHUB_REF_NAME}"
+            "--commit-sha=${GITHUB_SHA}"
+            "--repo-scan"
+            "--dry-run"
+            "--out=${RUNNER_TEMP}/noru-sdlc-verify.json"
+            "--summary=${GITHUB_STEP_SUMMARY}"
+          )
+          [ -n "$INPUT_THREAT_MODEL" ] && [ -f "$INPUT_THREAT_MODEL" ] && args+=("--threat-model=$INPUT_THREAT_MODEL")
+          [ -n "$INPUT_DATAMAP" ] && [ -f "$INPUT_DATAMAP" ] && args+=("--datamap=$INPUT_DATAMAP")
+          [ -n "$INPUT_AI_INVENTORY" ] && [ -f "$INPUT_AI_INVENTORY" ] && args+=("--ai-inventory=$INPUT_AI_INVENTORY")
+          node .noru-toolkit/scripts/sdlc_collect_and_push.mjs "${args[@]}"
+
+  publish:
+    name: publish SDLC evidence via OIDC
+    needs: verify
+    if: ${{ inputs.publish && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: noru-tech/noru-grc-engineering
+          ref: ${{ inputs.toolkit-ref }}
+          path: .noru-toolkit
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "20"
+
+      - name: push SDLC, privacy data map, and AI inventory evidence
+        env:
+          NORU_TRUST_ID: ${{ inputs.trust-id }}
+          NORU_API_URL: ${{ inputs.api-url }}
+          INPUT_DATAMAP: ${{ inputs.datamap-path }}
+          INPUT_AI_INVENTORY: ${{ inputs.ai-inventory-path }}
+          INPUT_THREAT_MODEL: ${{ inputs.threat-model-path }}
+        run: |
+          set -euo pipefail
+          args=(
+            "--repo=."
+            "--repository=${GITHUB_REPOSITORY}"
+            "--branch=${GITHUB_REF_NAME}"
+            "--commit-sha=${GITHUB_SHA}"
+            "--repo-scan"
+            "--out=${RUNNER_TEMP}/noru-sdlc-push.json"
+            "--summary=${GITHUB_STEP_SUMMARY}"
+          )
+          [ -n "$INPUT_THREAT_MODEL" ] && [ -f "$INPUT_THREAT_MODEL" ] && args+=("--threat-model=$INPUT_THREAT_MODEL")
+          [ -n "$INPUT_DATAMAP" ] && [ -f "$INPUT_DATAMAP" ] && args+=("--datamap=$INPUT_DATAMAP")
+          [ -n "$INPUT_AI_INVENTORY" ] && [ -f "$INPUT_AI_INVENTORY" ] && args+=("--ai-inventory=$INPUT_AI_INVENTORY")
+          node .noru-toolkit/scripts/sdlc_collect_and_push.mjs "${args[@]}"

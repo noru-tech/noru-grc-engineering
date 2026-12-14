@@ -85,6 +85,7 @@ export function buildOperations(manifest, state, repo) {
         sizeBytes: upload.size_bytes,
         form: {
           title: upload.title,
+          externalKey: `noru-grc-engineering:evidence-push:${upload.sha256}`,
           description:
             `${marker} ${upload.description ?? ""} ` +
             `Interpretation: ${upload.interpretation.owner} on ${upload.interpretation.decided_at}` +

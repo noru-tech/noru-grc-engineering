@@ -488,9 +488,12 @@ Report vulnerabilities privately: [SECURITY.md](./SECURITY.md).
 
 ## Related
 
-[`noru-tech/compliance-assistant`](https://github.com/noru-tech/compliance-assistant) is Noru's
-conversational compliance assistant over the same MCP server: it guides sequencing, gaps and
-roadmaps. This repository is the other half — the hands-on work in your own repository. They install
-side by side.
+- [`noru-tech/sdlc-blueprint`](https://github.com/noru-tech/sdlc-blueprint) — public reference
+  repository demonstrating full SDLC, Privacy Data Map, and AI Inventory compliance automation
+  using these CI/CD helpers ([guide](./docs/sdlc-evidence.md)).
+- [`noru-tech/compliance-assistant`](https://github.com/noru-tech/compliance-assistant) is Noru's
+  conversational compliance assistant over the same MCP server: it guides sequencing, gaps and
+  roadmaps. This repository is the other half — the hands-on work in your own repository. They install
+  side by side.
 
 Maintained by [Noru](https://noru.tech), a continuous compliance platform.
