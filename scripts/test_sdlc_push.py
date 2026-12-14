@@ -419,6 +419,37 @@ class SdlcPushTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
             self.assertIn("redirect", proc.stderr.lower())
 
+    def test_yaml_loading_works_without_pyyaml(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = pathlib.Path(td)
+            repo = base / "repo"
+            repo.mkdir()
+            create_sample_repo(repo)
+            # Shadow PyYAML with a broken stub that raises ImportError so the bundled fallback runs
+            # even on machines that have PyYAML installed.
+            blocker = base / "no_yaml"
+            blocker.mkdir()
+            (blocker / "yaml.py").write_text("raise ImportError('pyyaml blocked for test')\n", encoding="utf-8")
+            out = base / "report.json"
+
+            env = self.clean_env()
+            env["PYTHONPATH"] = str(blocker)
+
+            proc = subprocess.run([
+                "node", str(SCRIPT),
+                f"--repo={repo}",
+                "--repository=acme/payments",
+                f"--datamap={repo / '.fides' / 'datamap.yml'}",
+                f"--ai-inventory={repo / '.noru' / 'ai-inventory.yml'}",
+                "--dry-run",
+                f"--out={out}",
+            ], env=env, capture_output=True, text=True)
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(report["datamap_status"], "prepared")
+            self.assertEqual(report["ai_inventory_status"], "prepared")
+
 
 if __name__ == "__main__":
     unittest.main()

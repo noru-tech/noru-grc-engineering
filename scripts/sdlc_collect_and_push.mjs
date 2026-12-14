@@ -118,20 +118,16 @@ export function parseYamlOrJsonFile(path) {
   if (extname(path).toLowerCase() === ".json") {
     return JSON.parse(readFileSync(path, "utf8"));
   }
-  // Delegate YAML loading to Python (PyYAML or the repository's bundled stdlib yaml_mini fallback)
-  // so this script stays zero-dependency on Node.
+  // Delegate YAML loading to contract/lib/yaml_mini.load_yaml (which uses PyYAML
+  // when importable and falls back to its bundled stdlib parser otherwise, keeping
+  // ISO dates as strings under both loaders).
   const loaderScript = `
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 target = pathlib.Path(sys.argv[2])
-text = target.read_text(encoding="utf-8")
-try:
-    import yaml
-    doc = yaml.safe_load(text)
-except ImportError:
-    sys.path.insert(0, str(root / "contract" / "lib"))
-    import yaml_mini
-    doc = yaml_mini.safe_load(text)
+sys.path.insert(0, str(root / "contract" / "lib"))
+import yaml_mini
+doc, _loader = yaml_mini.load_yaml(target.read_text(encoding="utf-8"))
 sys.stdout.write(json.dumps(doc, default=str))
 `;
   const stdout = execFileSync("python3", ["-c", loaderScript, REPO_ROOT, path], {
