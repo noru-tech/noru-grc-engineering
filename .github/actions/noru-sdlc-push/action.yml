@@ -1,0 +1,243 @@
+name: "Noru SDLC evidence push"
+description: "Normalize SDLC scan, governance, privacy data map, and AI inventory artifacts and push them to Noru using OIDC token exchange."
+author: "Noru"
+
+branding:
+  icon: shield
+  color: gray-dark
+
+# Zero dependency install steps: uses Node 20+ built-ins and Python 3 stdlib only.
+
+inputs:
+  repo:
+    description: "Path to the checked-out repository."
+    required: false
+    default: "."
+  repository:
+    description: "Repository slug (owner/repo). Defaults to github.repository."
+    required: false
+    default: ${{ github.repository }}
+  branch:
+    description: "Branch name. Defaults to github.ref_name."
+    required: false
+    default: ${{ github.ref_name }}
+  commit-sha:
+    description: "Commit SHA. Defaults to github.sha."
+    required: false
+    default: ${{ github.sha }}
+  trust-id:
+    description: >
+      CI trust record id in Noru (Settings -> Developer -> CI trust). Exchanges the GitHub
+      Actions OIDC ID token at POST /v1/oidc/token for a short-lived scoped bearer token.
+      Requires `permissions: id-token: write`. Empty uses NORU_TRUST_ID from the job environment.
+    required: false
+    default: ""
+  api-url:
+    description: "Noru API origin. Defaults to https://api.noru.tech."
+    required: false
+    default: ""
+  dry-run:
+    description: "Build normalized payloads and summary without sending network requests."
+    required: false
+    default: "false"
+  require-credential:
+    description: "Fail with exit 1 when neither trust-id nor NORU_API_KEY is available."
+    required: false
+    default: "false"
+  repo-scan:
+    description: "Inspect repository files (CODEOWNERS, SECURITY.md, dependabot, workflows, Dockerfiles, runtimes, fixtures)."
+    required: false
+    default: "true"
+  github-posture:
+    description: "Optional path to a read-only GitHub posture JSON file."
+    required: false
+    default: ""
+  sarif-sast:
+    description: "Optional path to a SAST SARIF 2.1.0 report."
+    required: false
+    default: ""
+  sarif-iac:
+    description: "Optional path to an IaC SARIF 2.1.0 report."
+    required: false
+    default: ""
+  sarif-secrets:
+    description: "Optional path to a secret-scanning SARIF 2.1.0 report."
+    required: false
+    default: ""
+  osv-report:
+    description: "Optional path to an OSV-Scanner JSON report."
+    required: false
+    default: ""
+  sbom:
+    description: "Optional path to a CycloneDX or SPDX JSON SBOM."
+    required: false
+    default: ""
+  acc-manifest:
+    description: "Optional path to an agent-change-control JSON manifest."
+    required: false
+    default: ""
+  crisk-report:
+    description: "Optional path to a change-record summary JSON report."
+    required: false
+    default: ""
+  threat-model:
+    description: "Optional path to an Open Threat Model (OTM) JSON or YAML file."
+    required: false
+    default: ""
+  test-data-report:
+    description: "Optional path to a test-data sanitization JSON report."
+    required: false
+    default: ""
+  eol-report:
+    description: "Optional path to an end-of-life runtime JSON report."
+    required: false
+    default: ""
+  container-report:
+    description: "Optional path to a container image hygiene JSON report."
+    required: false
+    default: ""
+  items-file:
+    description: "Optional path to a JSON array of additional canonical SDLC evidence items."
+    required: false
+    default: ""
+  tests-passed:
+    description: "Set to 'true' after the test suite passes to record ci_testing evidence."
+    required: false
+    default: "false"
+  provenance-verified:
+    description: "Set to 'true' when build provenance attestations are generated."
+    required: false
+    default: "false"
+  datamap:
+    description: "Optional path to a Fideslang YAML/JSON file to publish to POST /v1/privacy/datamaps."
+    required: false
+    default: ""
+  ai-inventory:
+    description: "Optional path to an AI inventory YAML/JSON manifest to publish to POST /v1/ai-register/inventory."
+    required: false
+    default: ""
+  summary:
+    description: "Append a Markdown summary to GITHUB_STEP_SUMMARY."
+    required: false
+    default: "true"
+  report-path:
+    description: "Path where the JSON execution report is written."
+    required: false
+    default: ""
+
+outputs:
+  status:
+    description: "pushed, dry-run, skipped, or error."
+    value: ${{ steps.push.outputs.status }}
+  items-count:
+    description: "Number of normalized SDLC evidence items prepared."
+    value: ${{ steps.push.outputs.items-count }}
+  evidence-created:
+    description: "Number of new SDLC evidence records created."
+    value: ${{ steps.push.outputs.evidence-created }}
+  evidence-updated:
+    description: "Number of existing SDLC evidence records updated."
+    value: ${{ steps.push.outputs.evidence-updated }}
+  report:
+    description: "Path to the JSON report."
+    value: ${{ steps.push.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: verify node and python3 are available
+      shell: bash
+      run: |
+        set -euo pipefail
+        command -v node >/dev/null 2>&1 || { echo "::error::node is required on the runner"; exit 1; }
+        command -v python3 >/dev/null 2>&1 || { echo "::error::python3 is required on the runner"; exit 1; }
+
+    - name: collect and push SDLC evidence
+      id: push
+      shell: bash
+      env:
+        NORU_TRUST_ID: ${{ inputs.trust-id || env.NORU_TRUST_ID }}
+        NORU_API_URL: ${{ inputs.api-url || env.NORU_API_URL }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_COMMIT_SHA: ${{ inputs.commit-sha }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_REQUIRE_CREDENTIAL: ${{ inputs.require-credential }}
+        INPUT_REPO_SCAN: ${{ inputs.repo-scan }}
+        INPUT_GITHUB_POSTURE: ${{ inputs.github-posture }}
+        INPUT_SARIF_SAST: ${{ inputs.sarif-sast }}
+        INPUT_SARIF_IAC: ${{ inputs.sarif-iac }}
+        INPUT_SARIF_SECRETS: ${{ inputs.sarif-secrets }}
+        INPUT_OSV_REPORT: ${{ inputs.osv-report }}
+        INPUT_SBOM: ${{ inputs.sbom }}
+        INPUT_ACC_MANIFEST: ${{ inputs.acc-manifest }}
+        INPUT_CRISK_REPORT: ${{ inputs.crisk-report }}
+        INPUT_THREAT_MODEL: ${{ inputs.threat-model }}
+        INPUT_TEST_DATA_REPORT: ${{ inputs.test-data-report }}
+        INPUT_EOL_REPORT: ${{ inputs.eol-report }}
+        INPUT_CONTAINER_REPORT: ${{ inputs.container-report }}
+        INPUT_ITEMS_FILE: ${{ inputs.items-file }}
+        INPUT_TESTS_PASSED: ${{ inputs.tests-passed }}
+        INPUT_PROVENANCE_VERIFIED: ${{ inputs.provenance-verified }}
+        INPUT_DATAMAP: ${{ inputs.datamap }}
+        INPUT_AI_INVENTORY: ${{ inputs.ai-inventory }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+      run: |
+        set -euo pipefail
+        root="$GITHUB_ACTION_PATH"
+        while [ "$root" != "/" ] && [ ! -f "$root/scripts/sdlc_collect_and_push.mjs" ]; do
+          root="$(dirname "$root")"
+        done
+        if [ ! -f "$root/scripts/sdlc_collect_and_push.mjs" ]; then
+          echo "::error::could not locate scripts/sdlc_collect_and_push.mjs"
+          exit 1
+        fi
+
+        report="${INPUT_REPORT_PATH:-${RUNNER_TEMP:-/tmp}/noru-sdlc-push.json}"
+        args=(
+          "--repo=$INPUT_REPO"
+          "--repository=$INPUT_REPOSITORY"
+          "--branch=$INPUT_BRANCH"
+          "--commit-sha=$INPUT_COMMIT_SHA"
+          "--out=$report"
+        )
+        [ "$INPUT_REPO_SCAN" = "true" ] && args+=("--repo-scan")
+        [ "$INPUT_DRY_RUN" = "true" ] && args+=("--dry-run")
+        [ "$INPUT_REQUIRE_CREDENTIAL" = "true" ] && args+=("--require-credential")
+        [ "$INPUT_TESTS_PASSED" = "true" ] && args+=("--tests-passed")
+        [ "$INPUT_PROVENANCE_VERIFIED" = "true" ] && args+=("--provenance-verified")
+        [ -n "$INPUT_GITHUB_POSTURE" ] && args+=("--github-posture=$INPUT_GITHUB_POSTURE")
+        [ -n "$INPUT_SARIF_SAST" ] && args+=("--sarif-sast=$INPUT_SARIF_SAST")
+        [ -n "$INPUT_SARIF_IAC" ] && args+=("--sarif-iac=$INPUT_SARIF_IAC")
+        [ -n "$INPUT_SARIF_SECRETS" ] && args+=("--sarif-secrets=$INPUT_SARIF_SECRETS")
+        [ -n "$INPUT_OSV_REPORT" ] && args+=("--osv=$INPUT_OSV_REPORT")
+        [ -n "$INPUT_SBOM" ] && args+=("--sbom=$INPUT_SBOM")
+        [ -n "$INPUT_ACC_MANIFEST" ] && args+=("--acc-manifest=$INPUT_ACC_MANIFEST")
+        [ -n "$INPUT_CRISK_REPORT" ] && args+=("--crisk=$INPUT_CRISK_REPORT")
+        [ -n "$INPUT_THREAT_MODEL" ] && args+=("--threat-model=$INPUT_THREAT_MODEL")
+        [ -n "$INPUT_TEST_DATA_REPORT" ] && args+=("--test-data=$INPUT_TEST_DATA_REPORT")
+        [ -n "$INPUT_EOL_REPORT" ] && args+=("--eol-runtimes=$INPUT_EOL_REPORT")
+        [ -n "$INPUT_CONTAINER_REPORT" ] && args+=("--container-images=$INPUT_CONTAINER_REPORT")
+        [ -n "$INPUT_ITEMS_FILE" ] && args+=("--items-file=$INPUT_ITEMS_FILE")
+        [ -n "$INPUT_DATAMAP" ] && args+=("--datamap=$INPUT_DATAMAP")
+        [ -n "$INPUT_AI_INVENTORY" ] && args+=("--ai-inventory=$INPUT_AI_INVENTORY")
+        if [ "$INPUT_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          args+=("--summary=$GITHUB_STEP_SUMMARY")
+        fi
+
+        node "$root/scripts/sdlc_collect_and_push.mjs" "${args[@]}"
+
+        {
+          echo "report=$report"
+        } >> "$GITHUB_OUTPUT"
+
+        node - "$report" >> "$GITHUB_OUTPUT" <<'JS'
+        const fs = require("node:fs");
+        const r = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+        console.log(`status=${r.status ?? "error"}`);
+        console.log(`items-count=${r.items_count ?? 0}`);
+        console.log(`evidence-created=${r.created ?? 0}`);
+        console.log(`evidence-updated=${r.updated ?? 0}`);
+        JS
